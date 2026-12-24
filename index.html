@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Pulso CRM protótipo</title>
+<meta name="claude:search" content="Protótipo navegável de um CRM de vendas pelo WhatsApp, com três painéis: administrador, cliente e vendedor. Mostra a fila de leads em três colunas por tempo de espera, com nomes para tocar e responder, conversas, funil kanban, equipe e conexão de número por API oficial da Meta ou Evolution. Visual branco, roxo e verde, com dados fictícios.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;600&display=swap">
+<style>
+/* Branco é o chão; o tempo de espera escurece de verde para roxo e depois berinjela */
+:root{color-scheme:light;--bg:#fff;--ink:#1d0b3d;--mute:#665a7d;--line:#e6dff3;--lil:#f3eefd;--roxo:#6a35e0;--fundo:#2a1157;--verde:#1fce86;--verde2:#d9f8e9;--vtxt:#07633d;--erro:#b3204c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+h1,h2,h3,.num{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;line-height:1.1;letter-spacing:-.01em}
+h1{font-size:clamp(26px,3.2vw,38px);font-weight:800;text-wrap:balance}h2{font-size:20px;font-weight:700}h3{font-size:16px;font-weight:700}
+.num,time,.tm{font-variant-numeric:tabular-nums}p{margin:0}small,.s{font-size:14px;color:var(--mute)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+input,select,textarea{width:100%;min-height:44px;padding:9px 14px;border:1px solid #cfc3e6;border-radius:16px;background:#fff}
+:focus-visible{outline:3px solid var(--roxo);outline-offset:2px}
+.b{min-height:44px;padding:8px 18px;border:1px solid #cfc3e6;border-radius:99px;background:#fff;font-weight:600;white-space:nowrap}
+.b:hover{background:var(--lil)}.b.p{background:var(--roxo);border-color:var(--roxo);color:#fff}.b.p:hover{background:#5525c2}.b.g{background:var(--verde);border-color:var(--verde)}.b.g:hover{background:#17bd79}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#test{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line);background:#fff}
+.seg{display:flex;background:var(--lil);border-radius:99px;padding:3px}
+.seg a{padding:9px 16px;border-radius:99px;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px}
+.seg a[aria-current]{background:var(--fundo);color:#fff}
+#as{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}#as select{width:auto;max-width:210px;font-size:16px;color:var(--ink)}
+#sims{margin-left:auto;flex-wrap:nowrap}
+@media(max-width:760px){#test{padding:8px 12px}#test>small{display:none}.seg{flex:1 0 100%}.seg a{flex:1;text-align:center;padding:9px 4px}#as{flex:1}#as span{display:none}#as select{max-width:none;width:100%}#sims{gap:6px}#sims .b{padding:8px 13px}}
+</style>
+<div id="test">
+<nav class="seg" aria-label="Painel de teste"><a href="#admin-visao" data-r="admin">Administrador</a><a href="#cliente-visao" data-r="cliente">Cliente</a><a href="#vendedor-atender" data-r="vendedor">Vendedor</a></nav>
+<div id="as"></div><small>Protótipo com dados fictícios</small>
+<div class="row" id="sims"><button class="b g" id="sim" data-a="sim">Simular lead</button><button class="b" data-a="lote" aria-label="Simular 30 leads">+30</button></div></div>
+<style>
+#app{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:0}
+#side{background:var(--fundo);color:#fff;padding:22px 12px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.logo{display:flex;gap:10px;align-items:center;padding:0 10px 22px;font:800 22px "Red Hat Display",sans-serif}
+#side a{display:flex;gap:12px;align-items:center;min-height:44px;padding:8px 14px;border-radius:99px;color:#dccff7;text-decoration:none;font-weight:500}
+#side a:hover{background:#3b1c74}#side a[aria-current]{background:var(--verde);color:#12062b;font-weight:600}
+#side svg{flex:none}#who{margin-top:auto;padding:14px 12px 0;font-size:14px;color:#cbbbee;line-height:1.35}#who b{display:block;color:#fff;font-size:15px}
+@media(min-width:861px){#side{margin:12px 0 12px 12px;border-radius:32px}}#main{overflow:auto;min-height:0;position:relative}
+.pg{padding:28px clamp(16px,3vw,40px) 48px;display:grid;gap:28px;max-width:1360px}
+.hd{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}.hd>div:first-child{flex:1 1 240px;display:grid;gap:6px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media(max-width:860px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}#side{order:2;flex-direction:row;padding:4px;gap:0;overflow:visible}.logo,#who{display:none}#side a{flex:1;flex-direction:column;gap:1px;padding:6px 0;border-radius:20px;font-size:13px;justify-content:center}.pg{padding-block:20px 32px;gap:24px}}
+/* três colunas de espera */
+.c3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.co{border-radius:34px;padding:18px 14px 14px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;height:392px;color:#fff}.co.q2{background:var(--fundo)}.co.q1{background:var(--roxo)}.co.q0{background:var(--verde);color:#12062b}
+.ab{display:flex;gap:12px;align-items:center;border:0;background:none;color:inherit;text-align:left;padding:0 6px;border-radius:20px;line-height:1.25;font-size:14px}.ab .num{font-size:46px;font-weight:800;line-height:1}.ab b{display:block;font-size:17px}.ab>span:nth-child(2){flex:1}.ab em{font-style:normal;font-weight:600;font-size:15px;border-radius:99px;padding:8px 16px;background:#ffffff2e}.ab:hover em{background:#ffffff52}.q0 .ab em{background:#ffffff73}
+.nl{overflow-y:auto;display:grid;grid-auto-rows:max-content;gap:8px;align-content:start;border-radius:24px;scrollbar-width:thin;scrollbar-color:#ffffff80 transparent}.nl>p{padding:14px 6px;font-size:15px}
+.nm{display:flex;gap:10px;align-items:center;width:100%;min-height:56px;border:0;border-radius:28px;background:#fff;color:var(--ink);padding:7px 16px 7px 8px;text-align:left}.nm:hover{background:var(--lil)}.nm>span:nth-child(2){flex:1}.nm b,.nm small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}.nm time{font-weight:700;font-size:15px}
+@media(max-width:700px){.c3{gap:8px}.co{border-radius:26px;padding:14px 7px 8px;height:400px;gap:10px}.co .ab{display:grid;gap:4px;padding:0 5px}.co .ab .num{font-size:38px}.co .ab b{font-size:16px}.co .ab em{text-align:center;padding:9px 0;margin-top:4px}.co .nl{gap:6px;border-radius:18px}.co .nm{display:block;border-radius:18px;padding:8px 10px;min-height:52px}.co .nm .av,.co .nm small,.co .sn{display:none}.co .nm time{font-weight:500;font-size:14px;color:var(--mute)}}
+.tds{padding:22px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;max-height:calc(100dvh - 24px)}.tds .nl{scrollbar-color:#cfc3e6 transparent}.tds .nm{background:var(--lil)}.tds .nm:hover{background:#e4d9fb}
+.chips .b[aria-pressed=true]{background:var(--fundo);border-color:var(--fundo);color:#fff}
+/* painéis redondos */
+.kp{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}.kp>div{border-radius:40px;padding:26px 32px;display:flex;gap:28px;align-items:center;min-height:190px}
+.k1{background:var(--fundo);color:#fff}.k2{background:var(--verde);color:#12062b;justify-content:space-between;flex-wrap:wrap}.kp .num{display:block;font-weight:800;font-size:clamp(30px,3.6vw,46px)}.kp span.t{font-size:15px;line-height:1.35;display:block}
+.ring{position:relative;flex:none;width:138px;height:138px;display:grid;place-items:center}.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:15;stroke-linecap:round}.ring .num{font-size:32px}
+.bolas{display:flex;gap:10px;margin-left:auto}.bolas div{width:104px;height:104px;border-radius:50%;background:#ffffff59;display:grid;place-content:center;text-align:center;font-size:14px;line-height:1.2}.bolas .num{font-size:20px;white-space:nowrap}
+@media(max-width:760px){.kp{grid-template-columns:minmax(0,1fr)}.kp>div{border-radius:32px;padding:22px;gap:20px}.ring{width:112px;height:112px}.ring .num{font-size:27px}}
+/* figuras, linhas */
+.av{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#e4d9fb;color:#3c1a86;font:700 13px "Red Hat Display",sans-serif}
+@media(max-width:560px){.pin i{display:none}.pin{padding:0 8px;gap:4px;font-size:13px}}
+/* figuras, linhas */
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:20px;border-block:1px solid var(--line);padding-block:18px}
+.fig .num{font-size:30px;font-weight:800;display:block}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px 44px;align-items:start}.two>section{display:grid;gap:14px}
+@media(max-width:1060px){.two{grid-template-columns:minmax(0,1fr)}}
+.li{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.li>.gr{flex:1 1 170px}.li b{display:block;line-height:1.3}
+.bar{display:grid;grid-template-columns:minmax(96px,1.1fr) minmax(0,2fr) 84px;gap:12px;align-items:center;min-height:60px;border:0;background:none;padding:7px 0;line-height:1.3;text-align:left;width:100%}
+.bar>i{position:relative;height:16px;background:var(--lil);border-radius:99px}.bar>i>u{position:absolute;inset:0 auto 0 0;border-radius:99px}.bar>i>s{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;border-radius:9px;background:var(--ink)}.bar>i>em{position:absolute;top:-12px;width:40px;height:40px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center;font:800 13px "Red Hat Display",sans-serif}
+.bar .num{font-weight:700;text-align:right}
+.cols{display:flex;gap:8px;height:210px;align-items:end}.cols>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;font-size:13px}.cols u{width:100%;max-width:34px;border-radius:99px;display:block}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute)}.key u{display:inline-block;width:12px;height:12px;border-radius:6px;margin-right:6px}
+.tag{display:inline-block;padding:2px 11px;border-radius:99px;font-size:13px;font-weight:600;background:var(--lil);color:#45209b;white-space:nowrap}.tag.ok{background:var(--verde2);color:var(--vtxt)}.tag.no{background:#fde8ee;color:var(--erro)}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:14px;font-weight:500;color:var(--mute);padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}td{padding:12px 12px 12px 0;border-bottom:1px solid var(--line);vertical-align:middle}td b{display:block}
+@media(max-width:900px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 0 4px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mute);font-size:14px}}
+.srch{width:220px;flex:1 1 180px}
+</style>
+<style>
+/* conversas */
+.ib{display:grid;grid-template-columns:310px minmax(0,1fr) 280px;height:100%}
+.ib>*{overflow:auto;min-height:0}.ls{border-right:1px solid var(--line)}.ls header{padding:18px 16px 12px;display:grid;gap:10px;position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--line)}
+.lead{display:flex;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:12px 16px;align-items:center}
+.lead:hover{background:#faf8fe}.lead[aria-current]{background:var(--lil)}.lead .gr{flex:1}.lead b,.lead small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm{font-size:14px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap}.tm.w0{background:var(--verde);color:#12062b}.tm.w1{background:var(--roxo);color:#fff}.tm.w2{background:var(--fundo);color:#fff}
+.ch{display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden!important}.ch>header{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}.ch>header .gr{flex:1}
+.ms{overflow:auto;padding:18px 16px;background:#faf8fe;display:flex;flex-direction:column;gap:8px}.ms p{max-width:min(78%,520px);padding:9px 13px;border-radius:4px 14px 14px;background:#fff;border:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
+.ms p.v{align-self:end;background:#e9dffd;border-color:#e9dffd;border-radius:14px 4px 14px 14px}.ms p.n{align-self:center;background:none;border:0;color:var(--mute);font-size:14px;text-align:center}.ms small{display:block;font-size:13px}
+.cp{padding:12px 16px;border-top:1px solid var(--line);display:grid;gap:10px;background:#fff}.cp form{display:flex;gap:8px}.cp form .b{flex:none}.chips{display:flex;gap:8px;overflow-x:auto}.chips .b{font-size:14px;font-weight:500;flex:none}
+.pf{border-left:1px solid var(--line);padding:18px 16px;display:grid;gap:14px;align-content:start}.pf label,form.f label{display:grid;gap:4px;font-size:14px;color:var(--mute)}.pf label>*,form.f label>*{color:var(--ink)}
+.bk{display:none}.pfb{display:none}
+@media(max-width:1180px){.ib{grid-template-columns:280px minmax(0,1fr)}.pf{display:none}.pfb{display:block}.ib.info .ch{display:none}.ib.info .pf{display:grid;border:0}.ib.info .bk{display:block}}
+@media(max-width:700px){.ib{grid-template-columns:minmax(0,1fr)}.ch{display:none}.ib.open .ls{display:none}.ib.open .ch{display:grid}.ib.info .ch,.ib.info .ls{display:none}.bk{display:block}.ls{border:0}.ch>header{flex-wrap:nowrap;gap:8px;padding:10px 12px}.ch>header .av{display:none}.ch>header .b{padding:8px 11px}.ch>header .gr>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* funil */
+.kb{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:calc(-1*clamp(16px,3vw,40px));padding:0 clamp(16px,3vw,40px) 12px;scroll-padding-left:16px}
+.kb>section{flex:0 0 252px;scroll-snap-align:start;background:var(--lil);border-radius:26px;padding:14px;display:grid;gap:10px;align-content:start;min-height:320px}
+.kb .won{background:var(--verde2)}.card{background:#fff;border-radius:18px;padding:14px;display:grid;gap:8px;box-shadow:0 1px 0 #d9cdf2}.card>button{border:0;background:none;padding:0;text-align:left;min-height:44px}.card b{display:block}.card>button.b{border:1px solid var(--verde);background:var(--verde);text-align:center}.why{border-top:1px solid var(--line);padding-top:8px}.sug{background:var(--verde2);border-radius:10px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sug p{flex:1 1 200px}.log{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px}.log b{display:block}
+.empty{padding:28px 16px;text-align:center;color:var(--mute)}
+dialog{border:0;border-radius:28px;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:var(--ink);background:#fff}dialog::backdrop{background:#1d0b3da6}
+form.f{padding:24px;display:grid;gap:16px}form.f .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}form.f footer{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.opt{border:2px solid var(--line);border-radius:22px;padding:16px;display:grid;gap:8px;align-content:start;text-align:left;background:#fff}.opt:hover{border-color:var(--roxo)}.opt ul{margin:0;padding-left:18px;font-size:15px}.opt:hover{background:#faf8fe}
+.set{display:grid;gap:18px;max-width:640px}.set label{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:16px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:16px}.set label b{display:block}
+@media(max-width:560px){.set label{grid-template-columns:minmax(0,1fr)}}
+#toast{position:fixed;left:50%;top:72px;transform:translateX(-50%);width:max-content;background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;max-width:calc(100vw - 32px);z-index:9}#toast:empty{display:none}
+/* desempenho por vendedor */
+.dv{display:grid;grid-template-columns:minmax(130px,1fr) minmax(0,2.4fr) 76px 136px;gap:6px 20px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.dv .num{font-size:22px;font-weight:800}.dv>div:nth-child(n+3){text-align:right}.dv small{display:block}
+.nest{position:relative;height:26px;margin-bottom:5px}.nest u{position:absolute;left:0;top:0;bottom:0;border-radius:99px}.n0{background:#d5c5f8}.n1{background:var(--roxo)}.n2{background:var(--verde)}
+.per{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.per label{display:grid;gap:4px;font-size:14px;color:var(--mute);width:180px}@media(min-width:900px){.hd>.per,.hd>.row{flex:none}.hd>.row select{width:220px}}.per label>*{color:var(--ink)}
+@media(max-width:700px){.dv{grid-template-columns:minmax(0,1fr) auto}.dv .bx{grid-column:1/-1;order:3}.dv .pc{order:4;grid-column:1/-1;text-align:left!important;display:flex;gap:6px;align-items:baseline}.per label{flex:1 1 140px;width:auto}}
+</style>
+<div id="app"><nav id="side" aria-label="Menu"></nav><main id="main" tabindex="-1"></main></div>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script>{
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],MIN=6e4,H=60*MIN;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ini=n=>n.split(' ').filter(x=>x.length>2).slice(0,2).map(x=>x[0]).join('').toUpperCase()||n[0];
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const dur=m=>{if(m==null)return'sem dados';const t=Math.round(m*60),a=t/60|0;return a?`${a}min ${String(t%60).padStart(2,'0')}s`:`${t}s`};
+const clk=ms=>{const t=Math.max(0,ms/1000|0),h=t/3600|0,m=(t%3600)/60|0;return h>=24?`${h/24|0}d`:h?`${h}h${String(m).padStart(2,'0')}`:`${m}:${String(t%60).padStart(2,'0')}`};
+const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const day=t=>{const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);const d=Math.round((a-b)/864e5);return d===0?'hoje':d===1?'amanhã':d===-1?'ontem':a.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})};
+const STG=['Novo','Em conversa','Proposta','Negociação','Ganho','Perdido'];
+const ICO={visao:'M3 13h5l3-8 4 14 3-6h3',clientes:'M4 21V5l8-2v18M12 9l8 2v10M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2',pessoas:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-4 3-7 7-7s7 3 7 7M16 4a4 4 0 0 1 0 7M18 14c3 1 4 4 4 7',conexoes:'M9 15l6-6M8 11l-3 3a4 4 0 0 0 6 6l3-3M16 13l3-3a4 4 0 0 0-6-6l-3 3',conversas:'M4 5h16v11H10l-5 4v-4H4z',funil:'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v6h-4z',ajustes:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',retornos:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2',desempenho:'M4 20V10M10 20V4M16 20v-8M22 20H2'};
+const ic=(k,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
+const NAV={admin:[['visao','Início'],['clientes','Clientes'],['pessoas','Pessoas'],['conexoes','Conexões']],cliente:[['visao','Início'],['conversas','Conversas'],['funil','Funil'],['equipe','Equipe','pessoas'],['ajustes','Ajustes']],vendedor:[['atender','Atender','conversas'],['funil','Funil'],['retornos','Retornos'],['desempenho','Números','desempenho']]};
+
+const WHY=['Lead mandou a primeira mensagem','A equipe respondeu','A equipe enviou o valor','Lead passou a negociar condições','Venda confirmada','Lead disse que comprou em outro lugar'];
+// histórico por dia: [leads, atendidos, fechados, vendido]; o índice é o número do dia local
+const di=t=>{const d=new Date(t);return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)},iso=i=>new Date(i*864e5).toISOString().slice(0,10),un=x=>Math.round(Date.parse(x)/864e5);
+const HP={u1:[4,.17,7000,.96],u2:[4,.12,7400,.9],u3:[4,.21,7700,.97],u4:[3,.07,6400,.72],u5:[5,.3,1300,.97],u6:[5,.26,1380,.95],u7:[6,.35,1590,.93],u8:[5,.02,9500,.85],u9:[4,.03,8700,.82],u10:[3,.15,2400,.9]};
+const rec=(u,i)=>u.h[i]??=[0,0,0,0],mesIni=()=>{const d=new Date();d.setDate(1);return di(d)};
+const soma=(u,a,b)=>{const t=[0,0,0,0];for(let i=a;i<=b;i++)u.h[i]?.forEach((v,k)=>t[k]+=v);return t};
+function hist(S){const hj=di(Date.now());S.users.forEach(u=>{if(u.h)return;u.h={};const P=HP[u.id];if(!P)return;let x=+u.id.slice(1)*7919;const R=()=>(x=(x*16807+11)%2147483647)/2147483647;for(let k=0;k<9;k++)R();
+  for(let i=hj-91;i<hj;i++){const wd=new Date(i*864e5).getUTCDay(),q=Math.round(P[0]*(wd===0?.2:wd===6?.6:1)*(.5+R())),o=rec(u,i);for(let k=0;k<q;k++){o[0]++;if(R()<P[3]){o[1]++;if(R()<P[1]){o[2]++;o[3]+=Math.round(P[2]*(.6+.8*R())/100)*100}}}}});
+ S.leads.forEach(l=>{if(l.rd)return;const f=l.msgs[0].ts;l.rd=di(f);l.at=l.msgs.some(m=>m.f==='v');const u=S.users.find(u=>u.id===l.vid);if(!u)return;const o=rec(u,l.rd);if(l.rd===hj){o[0]++;if(l.at)o[1]++}if(l.stage===4){l.wd=hj;rec(u,hj)[2]++;rec(u,hj)[3]+=l.val}});
+ const a=mesIni();S.users.forEach(u=>{const t=soma(u,a,hj);u.won=t[2];u.sold=t[3]})}
+const ganho=(l,g)=>{const u=U(l.vid);if(!u)return;if(g>0)l.wd=di(Date.now());const o=rec(u,l.wd??di(Date.now()));u.won+=g;u.sold+=g*l.val;o[2]=Math.max(0,o[2]+g);o[3]=Math.max(0,o[3]+g*l.val)};
+const dono=(l,id)=>{const a=U(l.vid),b=U(id);if(a===b)return;[[a,-1],[b,1]].forEach(([u,g])=>{if(!u)return;const o=rec(u,l.rd);o[0]=Math.max(0,o[0]+g);if(l.at)o[1]=Math.max(0,o[1]+g)});l.vid=id};
+const fix=S=>{hist(S);S.per??='mes';S.clients.forEach(c=>c.conf??='toque');S.leads.forEach(l=>l.log??=[{st:l.stage,why:WHY[l.stage],ts:l.msgs.at(-1).ts}])};
+function seed(){
+ const now=Date.now(),S={cid:'c1',vid:'u1',lead:null,open:false,info:false,q:'',fv:'',n:100,drafts:{},rr:0,clients:[],users:[],nums:[],leads:[]};
+ [['c1','Móveis Jatobá','Móveis planejados','Helena Jatobá',5,6],['c2','Clínica Aurora','Estética','Paula Aurora',3,5],['c3','Auto Center Trevo','Oficina','Marcos Trevo',10,4],['c4','Imóveis Horizonte','Imobiliária','Sérgio Paz',5,10],['c5','Colégio Primavera','Educação','Rita Campos',15,5]]
+ .forEach(([id,name,seg,dono,goal,max])=>S.clients.push({id,name,seg,dono,email:'contato@'+name.split(' ')[1].normalize('NFD').replace(/[^\w]/g,'').toLowerCase()+'.exemplo',goal,max,on:id!=='c5',dist:'livre',redis:0,ini:'08:00',fim:'18:00',conf:'toque'}));
+ [['u1','c1','Camila Duarte',26,98,20,7,48200],['u2','c1','Renan Nunes',19,124,9,5,36900],['u3','c1','Bianca Lopes',22,71,19,8,61400],['u4','c1','Diego Prado',11,103,3,2,12800,0],['u5','c2','Lívia Rocha',31,68,25,14,18600],['u6','c2','Tainá Melo',24,60,18,11,15200],['u7','c3','Caio Freitas',17,132,11,9,14300],['u8','c4','Nádia Reis',20,176,6,1,9500],['u9','c4','Ivo Tavares',14,139,4,1,8700],['u10','c5','Joana Lima',9,96,8,3,7200]]
+ .forEach(([id,cid,name,n,sum,ok,won,sold,on=1])=>S.users.push({id,cid,name,role:'Vendedor',email:name.split(' ')[0].normalize('NFD').replace(/[^\w]/g,'').toLowerCase()+'@exemplo.com',on:!!on,st:'Ativo',n,sum,ok,won,sold}));
+ S.users.push({id:'g1',cid:'c1',name:'Otávio Jatobá',role:'Gestor',email:'otavio@exemplo.com',on:false,st:'Convite pendente',n:0,sum:0,ok:0,won:0,sold:0});
+ [['n1','c1','Vendas','(11) 5550-0101','meta',1],['n2','c1','Showroom','(11) 5550-0102','evo',1],['n3','c2','Recepção','(11) 5550-0201','meta',1],['n4','c3','Balcão','(11) 5550-0301','evo',0],['n5','c4','Plantão','(11) 5550-0401','meta',1],['n6','c5','Matrículas','(11) 5550-0501','evo',1]]
+ .forEach(([id,cid,name,tel,type,ok])=>S.nums.push({id,cid,name,tel,type,ok:!!ok}));
+ // nome, vendedor, número, etapa, valor, origem, interesse, espera(min) ou null, mensagens [quem,min atrás,texto], retorno(h)
+ const L=(cid,name,vid,num,stage,val,src,want,wait,ms,ret)=>{const id='l'+(++S.n);S.leads.push({id,cid,name,vid,num,stage,val,src,want,wait:wait==null?null:now-wait*MIN,msgs:ms.map(([f,m,t,r])=>({f,t,ts:now-m*MIN,r})),note:'',ret:ret?{ts:now+ret[0]*H,t:ret[1]}:null,tel:'(11) 5550-1'+S.n})};
+ L('c1','Marina Alves','u1','n1',0,0,'Anúncio no Instagram','Cozinha planejada',1.2,[['l',1.2,'Oi! Vi o anúncio de vocês. Fazem cozinha em L?']]);
+ L('c1','Paulo Sérgio','u2','n1',1,0,'Indicação','Guarda-roupa casal',3.6,[['l',64,'Bom dia, queria um guarda-roupa de 2,70 m.'],['v',61,'Bom dia, Paulo! Porta de correr ou de abrir?',3],['l',3.6,'De correr, com espelho em uma porta.']]);
+ L('c1','Tânia Barros','u1','n1',3,21500,'Google','Cozinha e lavanderia',6.8,[['l',1500,'Consigo ver o projeto em 3D antes?'],['v',1497,'Consegue sim! Segue a proposta com o 3D.',2.7],['l',6.8,'Amei! Dá para parcelar em 12 vezes?']],[3,'Confirmar condição de pagamento']);
+ L('c1','Igor Martins','u3','n2',0,0,'Loja física','Painel de TV',8.4,[['l',8.4,'Passei aí ontem. Ainda tem aquele painel ripado?']]);
+ L('c1','Sueli Cardoso','u2','n2',0,0,'Anúncio no Facebook','Home office',12.5,[['l',12.5,'Quanto fica uma mesa em L com gaveteiro?']]);
+ L('c1','Bruno Teles','u3','n1',0,0,'Anúncio no Instagram','Quarto infantil',.3,[['l',.3,'Olá, vocês atendem em Santo André?']]);
+ L('c1','Vera Lúcia','u4','n1',3,32000,'Indicação','Apartamento completo',27,[['l',300,'Recebi outra proposta um pouco mais barata.'],['v',292,'Entendi, Vera. Posso comparar os materiais com você?',8],['l',27,'Pode. Consegue me ligar hoje?']]);
+ L('c1','Fábio Costa','u1','n2',0,0,'Site','Banheiro',3.9,[['l',3.9,'Boa tarde. Fazem gabinete sob medida?']]);
+ L('c1','Lorena Dias','u1','n1',3,14700,'Google','Closet',null,[['l',190,'Falei com meu marido. Pode fechar!'],['v',187,'Que ótimo, Lorena! Já preparo o contrato.',3.1]],[2,'Enviar o contrato do closet']);
+ L('c1','Edson Vieira','u1','n1',2,9800,'Site','Cozinha compacta',null,[['l',2900,'Pode me mandar por aqui mesmo.'],['v',2896,'Enviei a proposta em PDF. Qualquer dúvida me chama!',4]],[-20,'Saber se viu a proposta']);
+ L('c1','Gisele Moura','u3','n1',4,18300,'Indicação','Sala de jantar',null,[['l',400,'Fechado! Pode mandar o contrato.'],['v',398,'Que alegria, Gisele! Enviando agora.',2]]);
+ L('c1','Nilton Reis','u2','n1',5,7600,'Anúncio no Facebook','Rack',null,[['l',1600,'Acabei comprando em outra loja.'],['v',1580,'Obrigado por avisar, Nilton.',20]]);
+ S.leads.at(-1).lost='Comprou do concorrente';fix(S);const lo=S.leads.find(l=>l.name==='Lorena Dias');lo.sug={st:4,t:'Falei com meu marido. Pode fechar!'};
+ const P=['Aline Souza','Carlos Pinto','Débora Luz','Éder Ramos','Flávia Cruz','Gustavo Lins','Hilda Matos','Ícaro Pires','Júlia Neves','Kelly Santana','Leandro Brito','Mônica Sales'];let k=0;
+ [['c2','u5','n3',[1,2.2]],['c2','u6','n3',[.6]],['c3','u7','n4',[6,14]],['c4','u8','n5',[7,18]],['c4','u9','n5',[11]],['c5','u10','n6',[9]]].forEach(([c,u,n,w])=>w.forEach(x=>L(c,P[k++],u,n,0,0,'Anúncio no Instagram','Orçamento',x,[['l',x,'Oi, gostaria de mais informações e valores.']])));
+ fix(S);return S}
+
+let S,R='admin',V='visao',tt;
+const C=id=>S.clients.find(x=>x.id===id),U=id=>S.users.find(x=>x.id===id),LD=id=>S.leads.find(x=>x.id===id),N=id=>S.nums.find(x=>x.id===id);
+const av=n=>`<span class="av" aria-hidden="true">${esc(ini(n))}</span>`,opt=(v,t,s)=>`<option value="${esc(v)}"${v===s?' selected':''}>${esc(t)}</option>`;
+const zone=(ms,g)=>{const x=ms/MIN/g;return x<=1?0:x<=2?1:2};
+const stat=us=>{const n=us.reduce((a,u)=>a+u.n,0),f=k=>us.reduce((a,u)=>a+u[k],0);return{n,avg:n?f('sum')/n:null,ok:n?Math.round(f('ok')/n*100):null,won:f('won'),sold:f('sold')}};
+const cu=c=>S.users.filter(u=>u.cid===c),cl=c=>S.leads.filter(l=>l.cid===c),wait=a=>a.filter(l=>l.wait).sort((a,b)=>a.wait-b.wait);
+const toast=t=>{$('#toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',3800)};
+const timer=l=>l.wait?`<span class="tm" data-ts="${l.wait}" data-g="${C(l.cid).goal}"></span>`:'';
+const fig=a=>`<div class="fig">${a.map(([n,t])=>`<div><span class="num">${esc(n)}</span><small>${esc(t)}</small></div>`).join('')}</div>`;
+const vend=c=>cu(c).filter(u=>u.role==='Vendedor'&&u.st!=='Desativado');
+
+const ZN=['Na meta','Passaram','Críticos'],zt=(z,g)=>[`até ${g} min`,`${g} a ${2*g} min`,`+ de ${2*g} min`][z];
+const nome=l=>`<button class="nm" data-a="lead" data-id="${l.id}" aria-label="Responder ${esc(l.name)}">${av(l.name)}<span><b>${esc(l.name.split(' ')[0])}<span class="sn"> ${esc(l.name.split(' ').slice(1).join(' '))}</span></b><small>${R==='cliente'?esc(l.vid?U(l.vid).name:'Sem vendedor'):esc(l.msgs.findLast(m=>m.f!=='n').t)}</small></span><time data-c="${l.wait}"></time></button>`;
+const faixas=(ls,g)=>{const o=[[],[],[]],n=Date.now();wait(ls).forEach(l=>o[zone(n-l.wait,g)].push(l));return o};
+function trilho(ls,g){const o=faixas(ls,g);return`<div class="c3" data-g="${g}" data-w="${wait(ls).map(l=>l.wait).join()}">${[2,1,0].map(z=>`<section class="co q${z}"><button class="ab" data-a="abrir" data-z="${z}" aria-label="Abrir ${ZN[z]}, ${o[z].length} leads"><span class="num">${o[z].length}</span><span><b>${ZN[z]}</b>${zt(z,g)}</span><em>Abrir</em></button><div class="nl" data-keep="c${z}" tabindex="-1">${o[z].map(nome).join('')||'<p>Ninguém aqui agora.</p>'}</div></section>`).join('')}</div>`}
+// Quando alguém muda de coluna, redesenha a tela.
+function colunas(T,now){const c=[0,0,0];T.dataset.w.split(',').forEach(w=>{if(w)c[zone(now-w,+T.dataset.g)]++});const k=c.join();if(T.cnt&&T.cnt!==k)setTimeout(render);T.cnt=k}
+const kpis=s=>`<div class="kp"><div class="k1"><div class="ring"><svg viewBox="0 0 138 138" aria-hidden="true"><circle cx="69" cy="69" r="60" stroke="#4a2a8c"/>${s.ok?`<circle cx="69" cy="69" r="60" stroke="var(--verde)" pathLength="100" stroke-dasharray="${s.ok} 100"/>`:''}</svg><span class="num">${s.ok==null?'–':s.ok+'%'}</span></div><div><span class="num">${dur(s.avg)}</span><span class="t">é o tempo médio de resposta hoje. O anel mostra quantas respostas saíram dentro da meta.</span></div></div><div class="k2"><div><span class="num">${brl(s.sold)}</span><span class="t">vendidos no mês</span></div><div class="bolas"><div><span class="num">${s.won}</span>vendas</div><div><span class="num">${s.won?brl(s.sold/s.won):'–'}</span>por venda</div></div></div></div>`;
+
+function bars(rows,g){const mx=Math.max(...rows.map(r=>r.v||0),...rows.map(r=>(r.g||g)*1.15));return rows.map(r=>{const G=r.g||g;return`<button class="bar" data-a="${r.a}" data-id="${r.id}"><span><b>${esc(r.t)}</b><br><small>${esc(r.s)}</small></span><i>${r.v==null?'':`<u style="width:calc(${r.v/mx}*(100% - 40px) + 20px);background:var(${r.v<=G?'--verde':'--roxo'})"></u>`}<s style="left:calc(${G/mx}*(100% - 40px) + 20px)"></s>${r.v==null?'':`<em style="left:calc(${r.v/mx}*(100% - 40px));${r.v<=G?'background:var(--verde);color:#12062b':'background:var(--roxo);color:#fff'}">${esc(ini(r.t))}</em>`}</i><span class="num">${dur(r.v)}</span></button>`}).join('')}
+const key='<div class="key"><span><u style="background:var(--verde)"></u>Dentro da meta</span><span><u style="background:var(--roxo)"></u>Acima da meta</span><span><u style="background:var(--ink);width:2px"></u>Meta</span></div>';
+const nt=n=>n.type==='meta'?'API oficial da Meta':'Evolution API';
+const conn=(n,adm)=>`<div class="li"><div class="gr"><b>${esc(n.name)} · ${esc(n.tel)}</b><small>${adm?esc(C(n.cid).name)+' · ':''}${nt(n)}</small></div><span class="tag ${n.ok?'ok':'no'}">${n.ok?'Conectado':'Desconectado'}</span><button class="b" data-a="numt" data-id="${n.id}">${n.ok?'Desconectar':'Reconectar'}</button></div>`;
+
+const VW={
+'admin-visao'(){const on=S.clients.filter(c=>c.on),r=on.map(c=>({c,s:stat(cu(c.id))})),bad=r.filter(x=>x.s.avg>x.c.goal);
+ const al=[...S.nums.filter(n=>!n.ok).map(n=>[`${C(n.cid).name}: número ${n.name} caiu`,'Nenhuma mensagem entra até reconectar','conexoes']),...S.users.filter(u=>u.st==='Convite pendente').map(u=>[`${u.name} ainda não aceitou o convite`,C(u.cid).name,'pessoas']),...S.clients.filter(c=>!c.on).map(c=>[`${c.name} está suspenso`,'Equipe sem acesso ao painel','clientes'])];
+ return`<div class="pg"><div class="hd"><div><h1>${bad.length?`${bad.length} de ${on.length} clientes estão respondendo acima da meta`:'Todos os clientes estão dentro da meta'}</h1></div><button class="b p" data-a="nc">Criar cliente</button></div>
+ ${fig([[on.length,'clientes ativos'],[S.users.filter(u=>u.st==='Ativo').length,'pessoas com acesso'],[`${S.nums.filter(n=>n.ok).length} de ${S.nums.length}`,'números conectados'],[wait(S.leads).length,'leads esperando agora']])}
+ <div class="two"><section><h2>Tempo médio de resposta hoje</h2>${key}<div>${bars(r.sort((a,b)=>b.s.avg/b.c.goal-a.s.avg/a.c.goal).map(x=>({id:x.c.id,a:'enter',t:x.c.name,s:`meta ${x.c.goal} min`,v:x.s.avg,g:x.c.goal})))}</div><small>Toque em um cliente para abrir o painel dele.</small></section>
+ <section><h2>Precisa de você</h2><div>${al.map(a=>`<div class="li"><div class="gr"><b>${esc(a[0])}</b><small>${esc(a[1])}</small></div><a class="b" style="text-decoration:none;color:inherit" href="#admin-${a[2]}">Ver</a></div>`).join('')||'<p class="empty">Nada pendente.</p>'}</div></section></div></div>`},
+'admin-clientes'(){return`<div class="pg"><div class="hd"><div><h1>Clientes</h1></div><div class="row"><input id="q" class="srch" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente" value="${esc(S.q)}"><button class="b p" data-a="nc">Criar cliente</button></div></div>
+ <table class="stack"><thead><tr><th>Empresa</th><th>Responsável</th><th>Pessoas</th><th>Resposta hoje</th><th>Situação</th><th></th></tr></thead><tbody>${S.clients.filter(c=>(c.name+c.seg+c.dono).toLowerCase().includes(S.q.toLowerCase())).map(c=>{const s=stat(cu(c.id));return`<tr><td data-l="Empresa"><b>${esc(c.name)}</b><small>${esc(c.seg)}</small></td><td data-l="Responsável">${esc(c.dono)}<br><small>${esc(c.email)}</small></td><td data-l="Pessoas">${cu(c.id).length} de ${c.max}</td><td data-l="Resposta"><span class="tag ${s.avg!=null&&s.avg<=c.goal?'ok':''}">${dur(s.avg)}</span></td><td data-l="Situação"><span class="tag ${c.on?'ok':'no'}">${c.on?'Ativo':'Suspenso'}</span></td><td data-l="Ações"><div class="row"><button class="b" data-a="enter" data-id="${c.id}">Entrar</button><button class="b" data-a="nc" data-id="${c.id}">Editar</button><button class="b" data-a="susp" data-id="${c.id}">${c.on?'Suspender':'Reativar'}</button></div></td></tr>`}).join('')||'<tr><td colspan="6">Nenhum cliente com esse nome.</td></tr>'}</tbody></table></div>`},
+'admin-pessoas'(){return people(S.users.filter(u=>!S.fv||u.cid===S.fv),'Pessoas',`<select id="fv" aria-label="Filtrar por cliente">${opt('','Todos os clientes',S.fv)}${S.clients.map(c=>opt(c.id,c.name,S.fv)).join('')}</select>`,1)},
+'admin-conexoes'(){return`<div class="pg"><div class="hd"><div><h1>Conexões de WhatsApp</h1><p class="s">Todos os números, de todos os clientes.</p></div><button class="b p" data-a="num">Conectar número</button></div><div>${[...S.nums].sort((a,b)=>a.ok-b.ok).map(n=>conn(n,1)).join('')}</div></div>`},
+'cliente-visao'(){const c=C(S.cid),us=vend(c.id),s=stat(us),sv=stat(cu(c.id).filter(u=>u.role==='Vendedor')),w=wait(cl(c.id)),late=w.filter(l=>zone(Date.now()-l.wait,c.goal)).length;
+ const hist=[1.25,.9,1.4,1.1,.8,.95].map(x=>x*c.goal).concat(s.avg||0),mx=Math.max(...hist,c.goal);
+ return`<div class="pg"><div class="hd"><div><h1>${w.length?late?`${late} de ${w.length} leads esperando passaram da meta`:`${w.length} leads esperando, todos na meta`:'Nenhum lead esperando agora'}</h1><p class="s">Toque em um nome para abrir a conversa e responder.</p></div></div>${trilho(cl(c.id),c.goal)}
+ ${kpis({...s,won:sv.won,sold:sv.sold})}
+ <div class="two"><section><h2>Quem responde mais rápido hoje</h2>${key}<div>${bars(us.map(u=>({id:u.id,a:'veru',t:u.name,s:(q=>`${q.length} esperando${(k=>k?`, ${k} ${k>1?'críticos':'crítico'}`:'')(q.filter(l=>zone(Date.now()-l.wait,c.goal)===2).length)}`)(w.filter(l=>l.vid===u.id)),v:u.n?u.sum/u.n:null})).sort((a,b)=>(a.v??99)-(b.v??99)),c.goal)||'<p class="empty">Cadastre o primeiro vendedor em Equipe.</p>'}</div></section>
+ <section><h2>Resposta média, 7 dias</h2><div class="cols">${hist.map((v,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return`<div><b class="num">${v.toFixed(1).replace('.',',')}</b><u style="height:${v/mx*76}%;background:var(${v<=c.goal?'--verde':'--roxo'})"></u>${i===6?'hoje':d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}</div>`}).join('')}</div><small>Em minutos. A meta é ${c.goal} min.</small></section></div></div>`},
+'cliente-conversas'(){return inbox(cl(S.cid).filter(l=>!S.fv||(S.fv==='-'?!l.vid:l.vid===S.fv)),1)},
+'cliente-funil'(){return kan(cl(S.cid),'Funil da equipe')},
+'cliente-equipe'(){const c=C(S.cid);return people(cu(c.id),'Equipe',`<span class="s">${cu(c.id).length} de ${c.max} acessos usados</span>`)},
+'cliente-ajustes'(){const c=C(S.cid);return`<div class="pg"><div class="hd"><div><h1>Números de WhatsApp</h1></div><button class="b p" data-a="num" data-id="${c.id}">Conectar número</button></div><div>${S.nums.filter(n=>n.cid===c.id).map(n=>conn(n)).join('')||'<p class="empty">Nenhum número conectado ainda.</p>'}</div>
+ <h2>Regras de atendimento</h2><div class="set"><label><span><b>Meta de resposta</b><small>Minutos até o lead sair do verde</small></span><input id="goal" type="number" min="1" max="240" value="${c.goal}" data-set="goal"></label>
+ <label><span><b>Entrega de leads novos</b><small>Quem recebe quando chega alguém</small></span><select id="dist" data-set="dist">${opt('livre','Quem tem menos fila',c.dist)}${opt('rodizio','Rodízio',c.dist)}${opt('manual','Eu escolho',c.dist)}</select></label>
+ <label><span><b>Passar para outro vendedor</b><small>Se ninguém responder a tempo</small></span><select id="redis" data-set="redis">${[[0,'Desligado'],[10,'Após 10 min'],[15,'Após 15 min'],[30,'Após 30 min']].map(([v,t])=>opt(v,t,+c.redis)).join('')}</select></label>
+ <label><span><b>Abre às</b><small>Horário em que a meta deve contar</small></span><input id="ini" type="time" value="${c.ini}" data-set="ini"></label><label><span><b>Fecha às</b><small>No protótipo o relógio ainda conta 24 horas</small></span><input id="fim" type="time" value="${c.fim}" data-set="fim"></label></div>
+ <h2>Como o funil anda sozinho</h2><div class="set">${[['Em conversa','Alguém da equipe respondeu o lead','Regra exata'],['Proposta','Alguém da equipe enviou um valor em R$. O valor vai para a ficha','Regra exata'],['Negociação','Depois da proposta, o lead fala de parcelas, desconto ou outra oferta','IA'],['Ganho ou Perdido','O lead diz que fechou ou que desistiu','IA + 1 toque']].map(x=>`<div class="li" style="padding-top:0"><div class="gr"><b>${x[0]}</b><small>${x[1]}</small></div><span class="tag ${x[2]==='Regra exata'?'ok':''}">${x[2]}</span></div>`).join('')}<label><span><b>Quando a IA achar que vendeu</b><small>Ganho e Perdido mexem nos seus números</small></span><select id="conf" data-set="conf">${opt('toque','Pedir 1 toque',c.conf)}${opt('auto','Mudar direto',c.conf)}</select></label></div></div>`},
+'vendedor-atender'(){return inbox(S.leads.filter(l=>l.vid===S.vid))},
+'vendedor-funil'(){return kan(S.leads.filter(l=>l.vid===S.vid),'Meu funil')},
+'vendedor-retornos'(){const a=S.leads.filter(l=>l.vid===S.vid&&l.ret).sort((a,b)=>a.ret.ts-b.ret.ts),d=a.filter(l=>l.ret.ts<Date.now()).length;
+ return`<div class="pg"><div class="hd"><div><h1>${a.length?`${a.length} ${a.length>1?'retornos combinados':'retorno combinado'}${d?`, ${d} em atraso`:''}`:'Nenhum retorno combinado'}</h1><p class="s">Marque novos retornos na ficha do lead, em Atender.</p></div></div><div>${a.map(l=>`<div class="li">${av(l.name)}<div class="gr"><b>${esc(l.name)}</b><small>${esc(l.ret.t)}</small></div><span class="tag ${l.ret.ts<Date.now()?'no':''}">${l.ret.ts<Date.now()?'Atrasado, ':''}${day(l.ret.ts)} às ${hm(l.ret.ts)}</span><button class="b" data-a="lead" data-id="${l.id}">Abrir conversa</button><button class="b g" data-a="retok" data-id="${l.id}">Feito</button></div>`).join('')}</div></div>`},
+'vendedor-desempenho'(){const u=U(S.vid),c=C(u.cid),s=stat([u]),rk=vend(c.id).filter(x=>x.n).sort((a,b)=>a.sum/a.n-b.sum/b.n),p=rk.indexOf(u)+1;
+ return`<div class="pg"><div class="hd"><div><h1>${s.avg==null?'Responda o primeiro lead para ver seus números':`Você responde em ${dur(s.avg)}, ${s.avg<=c.goal?'dentro':'acima'} da meta de ${c.goal} min`}</h1></div></div>${trilho(S.leads.filter(l=>l.vid===u.id),c.goal)}${kpis(s)}${p?`<p class="s">Você é o ${p}º mais rápido entre ${rk.length} hoje.</p>`:''}<section style="display:grid;gap:14px"><h2>Você e a equipe</h2>${key}<div>${bars(rk.map(x=>({id:x.id,a:'',t:x===u?'Você':x.name,s:`${x.n} respostas hoje`,v:x.sum/x.n})),c.goal)}</div></section></div>`}};
+
+const PER={hoje:'Hoje',d7:'Últimos 7 dias',mes:'Este mês',ant:'Mês passado',datas:'Escolher datas'};
+function faixa(){const h=di(Date.now()),m=mesIni();if(S.per==='hoje')return[h,h];if(S.per==='d7')return[h-6,h];if(S.per==='ant'){const d=new Date();d.setDate(0);const b=di(d);d.setDate(1);return[di(d),b]}if(S.per==='datas'){const a=un(S.de),b=un(S.ate);return[Math.min(a,b),Math.max(a,b)]}return[m,h]}
+const pct=(w,l)=>l?Math.round(w/l*100)+'%':'sem leads',dm=i=>iso(i).split('-').reverse().slice(0,2).join('/');
+function desemp(us,adm){const vs=us.filter(u=>u.role==='Vendedor');if(!vs.length)return'';const[a,b]=faixa(),h=di(Date.now()),k={v:3,l:0,f:2}[S.ord];
+ const rs=vs.map(u=>({u,t:soma(u,a,b)})),T=rs.reduce((x,r)=>x.map((v,i)=>v+r.t[i]),[0,0,0,0]),mx=Math.max(1,...rs.map(r=>r.t[0])),tx=r=>r.t[0]?r.t[2]/r.t[0]:-1;rs.sort((x,y)=>S.ord==='s'?tx(y)-tx(x):y.t[k??3]-x.t[k??3]);
+ return`<section style="display:grid;gap:18px"><div class="hd"><div><h2>Desempenho por vendedor</h2><small>${a===b?dm(a):`De ${dm(a)} a ${dm(b)}`}</small></div><div class="per"><label>Período<select id="per">${Object.entries(PER).map(([v,t])=>opt(v,t,S.per)).join('')}</select></label>${S.per==='datas'?`<label>De<input id="de" type="date" min="${iso(h-91)}" max="${iso(h)}" value="${S.de}"></label><label>Até<input id="ate" type="date" min="${iso(h-91)}" max="${iso(h)}" value="${S.ate}"></label>`:''}<label>Ordenar por<select id="ord">${[['v','Valor vendido'],['s','Taxa de sucesso'],['f','Vendas fechadas'],['l','Leads recebidos']].map(([v,t])=>opt(v,t,S.ord||'v')).join('')}</select></label></div></div>
+ ${fig([[brl(T[3]),adm&&!S.fv?'vendidos no total':'vendidos pela equipe'],[T[0],'leads recebidos'],[T[1],'leads atendidos'],[T[2],'vendas fechadas'],[pct(T[2],T[0]),'taxa de sucesso']])}
+ <div class="key"><span><u class="n0"></u>Leads recebidos</span><span><u class="n1"></u>Atendidos</span><span><u class="n2"></u>Fechados</span></div>
+ <div>${rs.map(({u,t})=>`<div class="dv"><div><b>${esc(u.name)}</b>${adm?`<small>${esc(C(u.cid).name)}</small>`:''}</div><div class="bx"><div class="nest" aria-hidden="true">${[0,1,2].map(i=>`<u class="n${i}" style="width:${t[i]/mx*100}%"></u>`).join('')}</div><small>${t[0]} ${t[0]===1?'lead':'leads'}, ${t[1]} ${t[1]===1?'atendido':'atendidos'}, ${t[2]} ${t[2]===1?'fechado':'fechados'}</small></div><div class="pc"><span class="num">${t[0]?pct(t[2],t[0]):'–'}</span><small>sucesso</small></div><div><span class="num">${brl(t[3])}</span><small>vendidos</small></div></div>`).join('')}</div>
+ <small>Sucesso é quantas vendas fechou para cada 100 leads que recebeu no período.</small></section>`}
+function people(us,t,extra,adm){return`<div class="pg"><div class="hd"><div><h1>${t}</h1></div><div class="row">${extra}<button class="b p" data-a="nu">Criar funcionário</button></div></div>${desemp(us,adm)}<h2>Acessos</h2><table class="stack"><thead><tr><th>Nome</th>${adm?'<th>Cliente</th>':''}<th>Perfil</th><th>Resposta hoje</th><th>Recebe leads</th><th>Acesso</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td data-l="Nome"><b>${esc(u.name)}</b><small>${esc(u.email)}</small></td>${adm?`<td data-l="Cliente">${esc(C(u.cid).name)}</td>`:''}<td data-l="Perfil">${u.role}</td><td data-l="Resposta">${u.role==='Gestor'?'não atende':dur(u.n?u.sum/u.n:null)}</td><td data-l="Recebe leads">${u.role==='Gestor'?'não':`<button class="b" data-a="uon" data-id="${u.id}" aria-pressed="${u.on}">${u.on?'Sim, pausar':'Não, ligar'}</button>`}</td><td data-l="Acesso"><span class="tag ${u.st==='Ativo'?'ok':u.st==='Desativado'?'no':''}">${u.st}</span></td><td data-l="Ações"><div class="row"><button class="b" data-a="nu" data-id="${u.id}">Editar</button><button class="b" data-a="ust" data-id="${u.id}">${u.st==='Desativado'?'Reativar':'Desativar'}</button></div></td></tr>`).join('')}</tbody></table>${us.length?'':'<p class="empty">Ninguém cadastrado ainda.</p>'}</div>`}
+
+function kan(ls,t){return`<div class="pg"><div class="hd"><div><h1>${t}</h1><p class="s">As etapas mudam sozinhas pela conversa. ${brl(ls.filter(l=>l.stage<4).reduce((a,l)=>a+l.val,0))} em aberto.</p></div></div><div class="kb" id="kb">${STG.map((s,i)=>{const a=ls.filter(l=>l.stage===i).sort((x,y)=>(x.wait||9e15)-(y.wait||9e15)),mx=(S.kx?.[i]||8);return`<section data-st="${i}" class="${i===4?'won':''}"><div><h3>${s} · ${a.length}</h3><small>${brl(a.reduce((x,l)=>x+l.val,0))}</small></div>${a.slice(0,mx).map(l=>`<div class="card"><button data-a="lead" data-id="${l.id}"><b>${esc(l.name)}</b><small>${esc(l.want)}${R==='cliente'?` · ${esc(l.vid?U(l.vid).name.split(' ')[0]:'sem vendedor')}`:''}</small></button><div class="row"><span class="num" style="flex:1;font-weight:700">${l.val?brl(l.val):'Sem valor'}</span>${timer(l)}</div><small class="why">${esc(l.lost||l.log.at(-1).why)}</small>${l.sug?`<button class="b g" data-a="lead" data-id="${l.id}">${l.sug.st===4?'Confirmar venda':'Confirmar perda'}</button>`:''}</div>`).join('')}${a.length>mx?`<button class="b" data-a="kmais" data-st="${i}">Mostrar mais ${Math.min(20,a.length-mx)}</button>`:''}</section>`}).join('')}</div></div>`}
+
+function inbox(ls,sup){
+ const now=Date.now(),zl=l=>l.wait?zone(now-l.wait,C(l.cid).goal):-1,qt=[0,1,2].map(z=>ls.filter(l=>zl(l)===z).length),all=ls,q=(S.qc||'').toLowerCase(),fz=S.fz??'';
+ ls=ls.filter(l=>(fz===''||zl(l)===+fz)&&(!q||(l.name+l.tel+l.want).toLowerCase().includes(q)));S.lim??=50;
+ const a=[...wait(ls),...ls.filter(l=>!l.wait).sort((a,b)=>b.msgs.at(-1).ts-a.msgs.at(-1).ts)];let l=all.find(x=>x.id===S.lead)||a[0];
+ const list=`<div class="ls" data-keep="ls"><header><h2>${sup?'Conversas da equipe':'Atender agora'}</h2>${sup?`<select id="fv" aria-label="Filtrar vendedor">${opt('','Todos os vendedores',S.fv)}${opt('-','Sem vendedor',S.fv)}${vend(S.cid).map(u=>opt(u.id,u.name,S.fv)).join('')}</select>`:'<small>Quem espera há mais tempo fica no topo.</small>'}<input id="qc" type="search" placeholder="Buscar lead" aria-label="Buscar lead" value="${esc(S.qc||'')}"><div class="chips" data-keep="cz">${[['','Todos',all.length],['2','Críticos',qt[2]],['1','Passaram',qt[1]],['0','Na meta',qt[0]]].map(([v,t,n])=>`<button class="b" data-a="fz" data-z="${v}" aria-pressed="${fz===v}">${t} ${n}</button>`).join('')}</div></header>${a.slice(0,S.lim).map(x=>`<button class="lead" data-a="lead" data-id="${x.id}"${x===l?' aria-current="true"':''}>${av(x.name)}<span class="gr"><b>${esc(x.name)}</b><small>${esc(x.msgs.findLast(m=>m.f!=='n').t)}</small>${sup?`<small>${esc(x.vid?U(x.vid).name:'Sem vendedor')}</small>`:''}</span>${timer(x)}</button>`).join('')||'<p class="empty">Nenhuma conversa aqui.</p>'}${a.length>S.lim?`<p class="empty"><button class="b" data-a="mais">Mostrar mais ${Math.min(50,a.length-S.lim)}</button></p>`:''}</div>`;
+ if(!l)return`<div class="ib">${list}</div>`;S.cur=l.id;
+ const n=N(l.num),li=[...l.msgs].reverse().find(m=>m.f==='l'),closed=n.type==='meta'&&Date.now()-li.ts>24*H,left=24*H-(Date.now()-li.ts);
+ return`<div class="ib${S.open?' open':''}${S.info?' info':''}">${list}<section class="ch"><header><button class="b bk" data-a="back">Voltar</button>${av(l.name)}<div class="gr"><b>${esc(l.name)}</b><small style="display:block">${esc(n.name)} · ${nt(n)}</small></div>${timer(l)}<button class="b pfb" data-a="info">Ficha</button></header>
+ <div class="ms" id="ms">${l.msgs.map((m,i)=>`${!i||day(m.ts)!==day(l.msgs[i-1].ts)?`<p class="n">${day(m.ts)}</p>`:''}<p class="${m.f}">${esc(m.t)}${m.f==='n'?'':`<small>${m.by?esc(m.by)+' · ':''}${hm(m.ts)}${m.r!=null?` · respondeu em ${dur(m.r)}`:''}</small>`}</p>`).join('')}</div>
+ <div class="cp">${l.sug?`<div class="sug"><p><b>${l.sug.st===4?`Parece que ${esc(l.name.split(' ')[0])} fechou${l.val?` por ${brl(l.val)}`:''}. Confirma?`:`Parece que ${esc(l.name.split(' ')[0])} desistiu. Confirma?`}</b><br><span class="s">Pela mensagem “${esc(l.sug.t)}”</span></p><div class="row"><button class="b g" data-a="sugok">${l.sug.st===4?'Sim, vendeu':'Sim, perdeu'}</button><button class="b" data-a="sugno">Ainda não</button></div></div>`:''}${closed?`<p class="s">Passaram 24 horas desde a última mensagem do lead. Pela API oficial, agora só dá para enviar um modelo aprovado pela Meta.</p><button class="b p" data-a="tpl">Enviar modelo “Retomar conversa”</button>`
+ :`<div class="chips">${QR.map((q,i)=>`<button class="b" type="button" data-a="qr" data-i="${i}">${q[0]}</button>`).join('')}</div><form id="send"><input id="msg" autocomplete="off" placeholder="Escreva sua resposta" aria-label="Mensagem" value="${esc(S.drafts[l.id]||'')}"><button class="b p">Enviar</button></form>${n.type==='meta'?`<small>Resposta livre por mais ${Math.max(1,Math.floor(left/H))}h pela regra da Meta.</small>`:''}`}</div></section>
+ <aside class="pf" data-keep="pf"><button class="b bk" data-a="info">Voltar para a conversa</button><div><h2>${esc(l.name)}</h2><small>${esc(l.tel)}</small></div>${sup?`<label>Vendedor<select id="tr" data-tr="${l.id}">${l.vid?'':opt('','Sem vendedor','')}${vend(l.cid).map(u=>opt(u.id,u.name,l.vid)).join('')}</select></label>`:''}<div><small>Interesse</small><br>${esc(l.want)}</div><div><small>Veio de</small><br>${esc(l.src)}</div>
+ <div style="display:grid;gap:8px"><small>Etapa no funil</small><b style="font-size:18px">${STG[l.stage]}</b><ul class="log">${l.log.slice(-4).reverse().map(x=>`<li><b>${STG[x.st]}</b><span class="s">${esc(x.why)}, ${day(x.ts)} às ${hm(x.ts)}</span></li>`).join('')}</ul><button class="b" data-a="fixst">Corrigir etapa</button></div><label>Valor da venda (R$), lido da conversa<input id="pval" type="number" min="0" step="100" value="${l.val||''}" placeholder="Ainda sem valor"></label><label>Anotações<textarea id="pnote" rows="3" placeholder="Só a equipe vê">${esc(l.note)}</textarea></label>
+ <div style="display:grid;gap:8px"><small>${l.ret?`Retorno ${day(l.ret.ts)} às ${hm(l.ret.ts)}: ${esc(l.ret.t)}`:'Marcar retorno'}</small><div class="row">${[['1','Em 1 hora'],['d','Amanhã às 9h'],['72','Em 3 dias']].map(r=>`<button class="b" data-a="ret" data-h="${r[0]}">${r[1]}</button>`).join('')}</div></div></aside></div>`}
+const QR=[['Saudação','Olá! Aqui é da equipe de vendas. Como posso te ajudar?'],['Pedir detalhes','Me conta um pouco mais do que você precisa, por favor?'],['Agendar','Qual o melhor horário para conversarmos com calma?'],['Enviar valor','Fica R$ 4.500, com entrega e montagem.'],['Fechamento','Posso preparar tudo para fecharmos hoje?']];
+
+function tick(){const now=Date.now();
+ $$('.tm[data-ts]').forEach(e=>{const d=now-e.dataset.ts;e.textContent=clk(d);e.className='tm w'+zone(d,+e.dataset.g)});
+ $$('time[data-c]').forEach(e=>e.textContent=clk(now-e.dataset.c));$$('.c3').forEach(T=>colunas(T,now));
+}
+setInterval(()=>{let ch=0;S.leads.forEach(l=>{const c=C(l.cid);if(+c.redis&&l.wait&&l.vid&&!l.mv&&Date.now()-l.wait>c.redis*MIN){const u=pick(c.id,l.vid);if(u){l.msgs.push({f:'n',t:`Passou de ${U(l.vid).name} para ${u.name} por falta de resposta`,ts:Date.now()});dono(l,u.id);l.mv=1;ch++}}});if(ch){toast(ch>1?`${ch} leads parados mudaram de vendedor`:'Um lead parado mudou de vendedor');render()}else tick()},1000);
+const free=c=>vend(c).filter(u=>u.on),load=u=>S.leads.filter(l=>l.vid===u.id&&l.wait).length;
+const pick=(c,not)=>free(c).filter(u=>u.id!==not).sort((a,b)=>load(a)-load(b))[0];
+
+function render(){
+ const f=document.activeElement,fid=f?.id,sel=f?.selectionStart,keep={};$$('[data-keep],#kb').forEach(e=>keep[e.dataset.keep||'kb']=[e.scrollTop,e.scrollLeft]);const k0=render.k,k=R+V,top=$('#main').scrollTop;
+ const block=R!=='admin'&&!C(S.cid).on,u=U(S.vid);
+ $$('.seg a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.r===R));
+ $('#as').innerHTML=R==='admin'?'':`<span>Vendo como</span><select id="${R==='cliente'?'ac':'av'}" aria-label="Ver painel como">${R==='cliente'?S.clients.map(c=>opt(c.id,c.name,S.cid)).join(''):vend(S.cid).map(u=>opt(u.id,u.name,S.vid)).join('')}</select>`;
+ $('#side').innerHTML=`<div class="logo"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1fce86"/><path d="M5 18h6l4-9 5 16 3-7h6" fill="none" stroke="#2a1157" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Pulso</div>${NAV[R].map(([v,t,i])=>`<a href="#${R}-${v}"${v===V?' aria-current="page"':''}>${ic(i||v)}<span>${t}</span></a>`).join('')}<div id="who">${R==='admin'?'<b>Administrador</b>Acesso total':R==='cliente'?`<b>${esc(C(S.cid).name)}</b>${esc(C(S.cid).dono)}`:`<b>${esc(u?.name)}</b>${esc(C(S.cid).name)}`}</div>`;
+ $('#main').innerHTML=block?`<div class="empty" style="padding-top:18vh"><h1>Acesso suspenso</h1><p style="margin-top:10px">É isto que a equipe de ${esc(C(S.cid).name)} vê enquanto o administrador não reativar.</p></div>`:R==='vendedor'&&!u?'<p class="empty">Este cliente ainda não tem vendedores. Crie um em Equipe.</p>':VW[R+'-'+V]();
+ $$('[data-keep],#kb').forEach(e=>{const s=keep[e.dataset.keep||'kb'];if(s&&k0===k){e.scrollTop=s[0];e.scrollLeft=s[1]}});$('#main').scrollTop=k0===k?top:0;render.k=k;
+ const ms=$('#ms');if(ms)ms.scrollTop=1e6;
+ if(fid&&document.activeElement?.id!==fid){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(sel,sel)}catch{}}}
+ tick()}
+function route(){const m=location.hash.slice(1).split('-');if(NAV[m[0]]?.some(n=>n[0]===m[1])){if(R!==m[0]){S.fv='';S.open=S.info=false}if(m[1]!=='conversas'&&m[1]!=='atender'){S.fz='';S.qc=''}if(V!==m[1])S.fv=S.fv&&m[1]==='conversas'?S.fv:'';[R,V]=m}
+ if(!vend(S.cid).some(u=>u.id===S.vid))S.vid=vend(S.cid)[0]?.id||null;render()}
+const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
+
+function setStage(l,s,why,by){if(s===5&&!why){dlg(`<h2>Por que ${esc(l.name)} não comprou?</h2><label>Motivo<select id="why">${['Achou caro','Comprou do concorrente','Parou de responder','Demoramos a responder','Não era o momento'].map(x=>opt(x,x)).join('')}</select></label>`,'Marcar como perdido',()=>setStage(l,5,$('#why').value));return}
+ if(s===4&&l.stage!==4)ganho(l,1);if(l.stage===4&&s!==4)ganho(l,-1);l.stage=s;l.lost=s===5?why:'';l.sug=null;move(l,s,by||why||WHY[s]);render()}
+function move(l,st,why){const ts=Date.now();l.stage=st;l.log.push({st,why,ts});l.msgs.push({f:'n',t:`Funil: ${STG[st]}. ${why}`,ts});toast(`${l.name} foi para ${STG[st]}`)}
+// Regras do funil. Só avança; nunca volta sozinho. No sistema real, ler() do lead é uma IA; aqui são palavras-chave.
+function ler(l,m){const t=m.t.toLowerCase();if(l.stage>3)return;
+ if(m.f==='v'){if(l.stage<1)move(l,1,WHY[1]);const v=t.match(/r\$\s*(\d[\d.]*)/),parte=/desconto|frete|entrada|sinal|parcela|\d\s*(x|vezes) de/.test(t);if(v&&!parte){l.val=+v[1].replace(/\./g,'');if(l.stage<2)move(l,2,`Valor enviado: ${brl(l.val)}`)}return}
+ const nao=/\b(não|nao|ainda|se eu)\b|\?/.test(t),fim=/comprei (em|com|de) outr|acabei comprando|desisti|não quero mais|nao quero mais/.test(t),ok=!nao&&/fechado|pode fechar|vamos fechar|quero fechar|manda(r)? o contrato|segue o comprovante/.test(t);
+ if(ok||fim){const st=ok?4:5;if(C(l.cid).conf==='auto'){if(ok)ganho(l,1);if(fim)l.lost='Lead disse que desistiu';move(l,st,ok?'Lead disse que fechou':'Lead disse que desistiu');l.sug=null}else l.sug={st,t:m.t}}
+ else if(l.stage===2&&/parcel|desconto|vezes|mais barat|outra proposta|condiç|à vista|a vista/.test(t))move(l,3,WHY[3])}
+function send(l,t,tpl){const now=Date.now(),m={f:'v',t,ts:now},dn=R==='cliente';if(dn){m.by=C(l.cid).dono;if(l.wait){m.r=(now-l.wait)/MIN;l.wait=null;l.mv=0;toast('Resposta enviada por você')}}else if(l.wait){const w=(now-l.wait)/MIN,u=U(l.vid);m.r=w;u.n++;u.sum+=w;if(w<=C(l.cid).goal)u.ok++;l.wait=null;l.mv=0;toast(w<=C(l.cid).goal?`Respondeu em ${dur(w)}, dentro da meta`:`Respondeu em ${dur(w)}, acima da meta`)}l.msgs.push(m);if(!dn&&!l.at){l.at=true;if(U(l.vid))rec(U(l.vid),l.rd)[1]++}ler(l,m);delete S.drafts[l.id];render();
+ const st=l.stage;if(l.rep!==st&&st<4&&!l.sug){l.rep=st;setTimeout(()=>{if(l.stage>3)return;l.wait=Date.now();const x={f:'l',t:tpl?'Oi! Vi sim, podemos conversar agora.':['','Entendi! E quanto fica, mais ou menos?','Gostei! Consegue parcelar em 10 vezes?','Fechado! Pode mandar o contrato.'][st],ts:l.wait};l.msgs.push(x);ler(l,x);render()},6000)}}
+function dlg(html,ok,fn){const d=$('#dlg');d.innerHTML=`<form class="f">${html}<footer><button type="button" class="b" data-a="x">Cancelar</button>${ok?`<button class="b p">${ok}</button>`:''}</footer></form>`;d.querySelector('form').onsubmit=e=>{e.preventDefault();d.close();fn()};if(!d.open)d.showModal()}
+const fl=(id,t,v='',x='')=>`<label>${t}<input id="${id}" value="${esc(v)}" ${x||'required'}></label>`,val=i=>$('#'+i).value.trim();
+
+function numDlg(cid){const lock=cid||S.cid;dlg(`<h2>Como você quer conectar o número?</h2>${cid?'':`<label>Cliente<select id="nc">${S.clients.map(c=>opt(c.id,c.name,lock)).join('')}</select></label>`}<div class="g2"><button type="button" class="opt" data-a="num2" data-t="meta" data-id="${cid||''}"><h3>API oficial da Meta</h3><ul><li>Mais estável para empresa</li><li>Exige conta comercial na Meta</li><li>Depois de 24h sem o lead falar, só modelo aprovado</li><li>A Meta pode cobrar por mensagem</li></ul></button><button type="button" class="opt" data-a="num2" data-t="evo" data-id="${cid||''}"><h3>Evolution API</h3><ul><li>Conecta lendo um QR Code</li><li>Sem modelos nem limite de 24h</li><li>Não é oficial: o número pode ser bloqueado</li><li>Pode cair e pedir nova leitura</li></ul></button></div>`)}
+function qr(){let r='',x=7;for(let i=0;i<21;i++)for(let j=0;j<21;j++){x=(x*73+41)%1009;const c=(a,b)=>i>=a&&i<a+7&&j>=b&&j<b+7,z=[[0,0],[0,14],[14,0]].find(([a,b])=>c(a,b));let o=x%2;if(z){const p=i-z[0],q=j-z[1];o=p%6===0||q%6===0||(p>1&&p<5&&q>1&&q<5)}if(o)r+=`<path d="M${j} ${i}h1v1h-1z"/>`}return`<svg viewBox="-1 -1 23 23" width="170" height="170" fill="#2a1157" role="img" aria-label="QR de exemplo, não funciona" shape-rendering="crispEdges">${r}</svg>`}
+
+const A={
+ x(){$('#dlg').close()},back(){S.info?S.info=false:S.open=false;render()},info(){S.info=!S.info;render()},
+ enter(d){S.cid=d.id;S.vid=null;go('cliente-visao')},veru(d){S.fv=d.id;go('cliente-conversas')},
+ lead(d){if($('#dlg').open)$('#dlg').close();if(innerWidth>700)setTimeout(()=>$('#msg')?.focus(),80);const l=LD(d.id);if(V!=='conversas'&&V!=='atender'){S.fz='';S.qc=''}S.lead=l.id;S.open=true;S.info=false;if(R==='cliente'&&V!=='conversas')S.fv='';go(R==='cliente'?'cliente-conversas':'vendedor-atender')},
+ susp(d){const c=C(d.id);c.on=!c.on;toast(`${c.name} ${c.on?'reativado':'suspenso'}`);render()},
+ uon(d){const u=U(d.id);u.on=!u.on;render()},ust(d){const u=U(d.id);u.st=u.st==='Desativado'?'Ativo':'Desativado';if(u.st==='Desativado')u.on=false;toast(`${u.name}: ${u.st.toLowerCase()}`);route()},
+ numt(d){const n=N(d.id);n.ok=!n.ok;toast(`${n.name} ${n.ok?'conectado':'desconectado'}`);render()},
+ num(d){numDlg(d.id)},
+ num2(d){const cid=d.id||$('#nc').value,m=d.t==='meta';dlg(`<h2>${m?'Conectar pela API oficial da Meta':'Conectar pela Evolution API'}</h2>${m?'<ol style="margin:0;padding-left:20px"><li>Entrar com o Facebook da empresa</li><li>Escolher a conta comercial e o número</li><li>Confirmar o código recebido no número</li></ol>':`<div class="row">${qr()}<p style="flex:1 1 200px">No celular, abra o WhatsApp, vá em Aparelhos conectados e leia o código.<br><small>QR de exemplo, só para ver a tela.</small></p></div>`}<div class="g2">${fl('nn','Nome do número','Vendas')}${fl('nt','Telefone','(11) 5550-0199')}</div>`,m?'Simular login e conectar':'Simular leitura do QR',()=>{S.nums.push({id:'n'+ ++S.n,cid,name:val('nn'),tel:val('nt'),type:d.t,ok:true});toast('Número conectado (simulação)');render()})},
+ nc(d){const c=C(d.id);dlg(`<h2>${c?'Editar cliente':'Criar cliente'}</h2><div class="g2">${fl('cn','Empresa',c?.name)}${fl('cs','Segmento',c?.seg)}${fl('cd','Responsável',c?.dono)}${fl('ce','E-mail de acesso',c?.email,'type="email" required')}${fl('cm','Limite de pessoas',c?.max||5,'type="number" min="1" max="200" required')}${fl('cg','Meta de resposta (min)',c?.goal||5,'type="number" min="1" max="240" required')}</div>${c?'':'<p class="s">O responsável recebe um convite por e-mail e cria a própria senha.</p>'}`,c?'Salvar':'Criar e enviar convite',()=>{const o={name:val('cn'),seg:val('cs'),dono:val('cd'),email:val('ce'),max:+val('cm'),goal:+val('cg')};if(c)Object.assign(c,o);else S.clients.push({id:'c'+ ++S.n,...o,on:true,dist:'livre',redis:0,ini:'08:00',fim:'18:00',conf:'toque'});toast(c?'Cliente atualizado':`${o.name} criado (convite simulado)`);render()})},
+ nu(d){const u=U(d.id),adm=R==='admin',cid=u?.cid||(adm?S.fv||S.cid:S.cid);dlg(`<h2>${u?'Editar funcionário':'Criar funcionário'}</h2><div class="g2">${fl('un','Nome',u?.name)}${fl('ue','E-mail de acesso',u?.email,'type="email" required')}${adm&&!u?`<label>Cliente<select id="uc">${S.clients.map(c=>opt(c.id,c.name,cid)).join('')}</select></label>`:''}<label>Perfil<select id="ur">${opt('Vendedor','Vendedor: vê só os próprios leads',u?.role)}${opt('Gestor','Gestor: vê a equipe inteira',u?.role)}</select></label></div>`,u?'Salvar':'Criar e enviar convite',()=>{const o={name:val('un'),email:val('ue'),role:val('ur')};if(u)Object.assign(u,o);else{const k=$('#uc')?.value||cid;if(cu(k).length>=C(k).max){toast(`${C(k).name} já usa os ${C(k).max} acessos. Aumente o limite em Clientes.`);return}S.users.push({id:'u'+ ++S.n,cid:k,...o,on:o.role==='Vendedor',st:'Convite pendente',n:0,sum:0,ok:0,won:0,sold:0,h:{}})}toast(u?'Funcionário atualizado':`${o.name} criado (convite simulado)`);route()})},
+ qr(d){S.drafts[S.cur]=QR[d.i][1];render();$('#msg').focus()},tpl(){send(LD(S.cur),'Olá! Passando para saber se ainda posso te ajudar com o seu pedido.',1)},
+ fz(d){S.fz=d.z;S.lead=null;S.lim=50;render()},mais(){S.lim+=50;render()},kmais(d){(S.kx??={})[d.st]=(S.kx[d.st]||8)+20;render()},lote(){A.sim({n:30})},
+ sugok(){const l=LD(S.cur),g=l.sug.st;g===4?setStage(l,4,'','Venda confirmada com um toque'):setStage(l,5)},sugno(){LD(S.cur).sug=null;toast('Tudo bem, o lead continua na mesma etapa');render()},
+ fixst(){const l=LD(S.cur);dlg(`<h2>Corrigir etapa de ${esc(l.name)}</h2><label>Etapa certa<select id="st">${STG.map((x,i)=>opt(i,x,l.stage)).join('')}</select></label><p class="s">Use só quando a leitura automática errar. A correção fica no histórico.</p>`,'Corrigir',()=>{const v=+$('#st').value;if(v!==l.stage)setStage(l,v,'',v===5?'':'Corrigido à mão')})},
+ ret(d){const t=new Date();if(d.h==='d'){t.setDate(t.getDate()+1);t.setHours(9,0,0,0)}else t.setHours(t.getHours()+ +d.h);LD(S.cur).ret={ts:+t,t:'Retomar conversa'};toast('Retorno marcado');render()},
+ abrir(d){const z=+d.z,g=C(S.cid).goal,a=faixas(R==='cliente'?cl(S.cid):S.leads.filter(l=>l.vid===S.vid),g)[z],D=$('#dlg');D.innerHTML=`<div class="tds"><div class="row"><div style="flex:1"><h2>${ZN[z]}: ${a.length} ${a.length===1?'lead':'leads'}</h2><small>Tempo de espera: ${zt(z,g)}</small></div><button class="b" data-a="x">Fechar</button></div><div class="nl">${a.map(nome).join('')||'<p>Ninguém aqui agora.</p>'}</div></div>`;if(!D.open)D.showModal();tick()},
+ retok(d){LD(d.id).ret=null;toast('Retorno concluído');render()},
+ sim(d){const cid=R==='admin'?'c1':S.cid,c=C(cid),n=S.nums.find(x=>x.cid===cid&&x.ok);if(!n){toast('Conecte um número para receber leads');return}if(!c.on){toast(`${c.name} está suspenso`);return}
+  const n0=+d?.n||1,PN=['Rosana','André','Cíntia','Mateus','Olga','Wesley','Priscila','Otto','Noemi','Heitor','Dalva'],PS=['Mello','Luz','Prado','Rocha','Batista','Porto','Guedes'],TX=['Oi! Vi o anúncio e queria um orçamento.','Boa tarde, vocês entregam em Mauá?','Qual o prazo de entrega?','Quanto custa mais ou menos?','Tem alguém para me atender?'];let name,u;
+  for(let i=0;i<n0;i++){const f=free(cid);u=c.dist==='manual'?null:c.dist==='rodizio'?f[S.rr++%f.length]:pick(cid);if(R==='vendedor'&&c.dist!=='manual')u=U(S.vid)||u;const k=++S.n,w=n0>1?Math.pow((i+.5)/n0,1.9)*3.4*c.goal*MIN:0,t=Date.now()-w;name=PN[k%11]+' '+PS[k%7];
+   if(u)rec(u,di(t))[0]++;S.leads.push({id:'l'+k,cid,name,rd:di(t),at:false,vid:u?.id||null,num:n.id,stage:0,val:0,src:'Anúncio no Instagram',want:'Orçamento',wait:t,msgs:[{f:'l',t:TX[k%5],ts:t}],note:'',log:[{st:0,why:WHY[0],ts:t}],ret:null,tel:'(11) 5550-'+(1000+k)})}
+  toast(n0>1?`${n0} leads chegaram em ${c.name}`:`${name} chegou${u?` para ${u.name}`:', sem vendedor. Escolha em Conversas'}`);render()}};
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset)});
+document.addEventListener('submit',e=>{if(e.target.id==='send'){e.preventDefault();const t=$('#msg').value.trim();if(t)send(LD(S.cur),t)}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='msg')S.drafts[S.cur]=t.value;if(t.id==='pnote')LD(S.cur).note=t.value;if(t.id==='q'){S.q=t.value;render()}if(t.id==='qc'){S.qc=t.value;S.lead=null;S.lim=50;render()}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if(t.id==='fv'){S.fv=t.value;S.lead=null;render()}
+ if(t.id==='per'){S.per=t.value;const h=di(Date.now());S.de||=iso(h-29);S.ate||=iso(h);render()}if(t.id==='ord'){S.ord=t.value;render()}if((t.id==='de'||t.id==='ate')){if(t.value&&t.checkValidity())S[t.id]=t.value;else toast('Escolha uma data dos últimos 90 dias');render()}
+ if(t.id==='ac'){S.cid=t.value;S.vid=null;S.fv='';S.lead=null;route()}if(t.id==='av'){S.vid=t.value;S.lead=null;render()}
+ if(d.tr&&t.value){const l=LD(d.tr),u=U(t.value);dono(l,u.id);l.msgs.push({f:'n',t:`Transferido para ${u.name}`,ts:Date.now()});toast(`${l.name} agora é de ${u.name}`);render()}
+ if(t.id==='pval'){const l=LD(S.cur),v=Math.max(0,+t.value||0),u=U(l.vid);if(l.stage===4&&u){ganho(l,-1);l.val=v;const w=l.wd;ganho(l,1);if(w!=null&&w!==l.wd){const a=rec(u,l.wd),b=rec(u,w);a[2]--;a[3]-=v;b[2]++;b[3]+=v;l.wd=w}}l.val=v;toast('Valor salvo')}
+ if(d.set){const c=C(S.cid);if(!t.value||!t.checkValidity()){t.value=c[d.set];toast('Use um valor entre 1 e 240 minutos');return}c[d.set]=t.type==='number'||d.set==='redis'?+t.value:t.value;toast('Regra salva')}});
+addEventListener('hashchange',route);addEventListener('resize',tick);
+S=seed();route();document.fonts?.ready.then(tick);
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));hot?.ready?.(d=>{if(d?.S?.clients){S=d.S;fix(S);route()}});
+}</script></body></html>
